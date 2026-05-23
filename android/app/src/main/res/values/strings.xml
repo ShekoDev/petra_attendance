@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="employees_title">إدارة الكوادر</string>
+    <string name="search_hint">بحث...</string>
+    <string name="employee_details">بيانات الكادر</string>
+    <string name="label_name">الاسم</string>
+    <string name="label_job_title">التخصص</string>
+    <string name="technical_rating">التقييم الفني المعتمد (من الخدمات المسجلة)</string>
+    <string name="save_button">حفظ البيانات</string>
+    <string name="not_available">N/A</string>
+</resources>

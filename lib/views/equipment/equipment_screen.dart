@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../services/database_service.dart';
 import '../../models/equipment_model.dart';
 import '../../core/theme/app_theme.dart';
-import '../employees/employees_screen.dart';
-import '../sites/sites_screen.dart';
-import '../home/attendance_screen.dart';
-import '../services/services_screen.dart';
 
 class EquipmentScreen extends StatefulWidget {
   const EquipmentScreen({super.key});
@@ -18,9 +15,10 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
   final DatabaseService _dbService = DatabaseService();
 
   void _showEquipmentDialog({Equipment? equipment}) {
-    showDialog(
+    showModalBottomSheet(
       context: context,
-      barrierDismissible: true,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
       builder: (context) => EquipmentFormDialog(
         equipment: equipment,
         onSave: () {
@@ -32,209 +30,126 @@ class _EquipmentScreenState extends State<EquipmentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    const Color brandColor = AppTheme.brandColor;
-
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
-      appBar: AppBar(title: const Text('المعدات')),
-      drawer: _buildMainDrawer(context, brandColor),
-      body: FutureBuilder<List<Equipment>>(
-        future: _dbService.fetchEquipment(),
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (!snapshot.hasData || snapshot.data!.isEmpty) {
-            return const Center(child: Text('لا توجد معدات مسجلة حالياً'));
-          }
+      backgroundColor: AppTheme.proGrey,
+      appBar: AppBar(
+        elevation: 0,
+        title: Text('أسطول المعدات', style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: AppTheme.petraGold)),
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: AppTheme.petraGold),
+          onPressed: () => Navigator.pop(context),
+        ),
+      ),
+      body: Column(
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: FutureBuilder<List<Equipment>>(
+              future: _dbService.fetchEquipment(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator(color: AppTheme.petraGold));
+                }
+                if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.handyman_rounded, size: 80, color: Colors.grey.withOpacity(0.3)),
+                        const SizedBox(height: 16),
+                        Text('لا توجد معدات مسجلة حالياً', style: GoogleFonts.cairo(color: Colors.grey, fontSize: 18)),
+                      ],
+                    )
+                  );
+                }
 
-          final equipments = snapshot.data!;
-          return ListView.builder(
-            padding: const EdgeInsets.all(16),
-            itemCount: equipments.length,
-            itemBuilder: (context, index) {
-              final eq = equipments[index];
-              return Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 8,
-                  ),
-                  leading: CircleAvatar(
-                    backgroundColor: eq.isWorking
-                        ? Colors.green.withValues(alpha: 0.1)
-                        : Colors.red.withValues(alpha: 0.1),
-                    child: Icon(
-                      Icons.settings_suggest_rounded,
-                      color: eq.isWorking ? Colors.green : Colors.red,
-                    ),
-                  ),
-                  title: Text(
-                    eq.name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                  subtitle: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: eq.isWorking ? Colors.green : Colors.red,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        eq.isWorking ? 'جاهزة للعمل' : 'تحتاج صيانة',
-                        style: TextStyle(
-                          color: eq.isWorking
-                              ? Colors.green[700]
-                              : Colors.red[700],
-                          fontSize: 12,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                  trailing: IconButton(
-                    icon: const Icon(
-                      Icons.edit_note_rounded,
-                      color: brandColor,
-                    ),
-                    onPressed: () => _showEquipmentDialog(equipment: eq),
-                  ),
-                ),
-              );
-            },
-          );
-        },
+                final equipments = snapshot.data!;
+                return ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: equipments.length,
+                  itemBuilder: (context, index) {
+                    final eq = equipments[index];
+                    return _buildEquipmentCard(eq);
+                  },
+                );
+              },
+            ),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showEquipmentDialog(),
-        label: const Text('إضافة معدة'),
-        icon: const Icon(Icons.add_rounded),
+        backgroundColor: AppTheme.petraGold,
+        icon: const Icon(Icons.add_rounded, color: AppTheme.darkGreen),
+        label: Text('إضافة معدة', style: GoogleFonts.cairo(color: AppTheme.darkGreen, fontWeight: FontWeight.bold)),
       ),
     );
   }
 
-  Widget _buildMainDrawer(BuildContext context, Color brandColor) {
-    return Drawer(
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(25, 10, 25, 35),
+      decoration: const BoxDecoration(
+        color: AppTheme.darkGreen,
+        borderRadius: BorderRadius.only(bottomLeft: Radius.circular(35), bottomRight: Radius.circular(35)),
+        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))],
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          DrawerHeader(
-            decoration: BoxDecoration(color: brandColor),
-            child: const Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  CircleAvatar(
-                    radius: 35,
-                    backgroundColor: Colors.white24,
-                    child: Icon(
-                      Icons.business_rounded,
-                      color: Colors.white,
-                      size: 40,
-                    ),
-                  ),
-                  SizedBox(height: 12),
-                  Text(
-                    'Petra Attendance',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          _buildDrawerItem(
-            Icons.people_rounded,
-            'الموظفين',
-            false,
-            () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const EmployeesScreen()),
-            ),
-            brandColor,
-          ),
-          _buildDrawerItem(
-            Icons.location_on_rounded,
-            'مواقع العمل',
-            false,
-            () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const SitesScreen()),
-            ),
-            brandColor,
-          ),
-          _buildDrawerItem(
-            Icons.assignment_turned_in_rounded,
-            'توزيع الحضور',
-            false,
-            () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const AttendanceScreen()),
-            ),
-            brandColor,
-          ),
-          _buildDrawerItem(
-            Icons.handyman_rounded,
-            'المعدات',
-            true,
-            () => Navigator.pop(context),
-            brandColor,
-          ),
-          _buildDrawerItem(
-            Icons.settings_suggest_rounded,
-            'الخدمات',
-            false,
-            () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const ServicesScreen()),
-            ),
-            brandColor,
-          ),
+          Text('تتبع جاهزية المعدات', style: GoogleFonts.cairo(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 5),
+          Text('مراقبة حالة ماكينات الكور والقص والأجهزة الفنية', style: GoogleFonts.cairo(color: Colors.white60, fontSize: 13)),
         ],
       ),
     );
   }
 
-  Widget _buildDrawerItem(
-    IconData icon,
-    String title,
-    bool selected,
-    VoidCallback onTap,
-    Color brandColor,
-  ) {
-    return ListTile(
-      leading: Icon(icon, color: selected ? brandColor : Colors.grey[600]),
-      title: Text(
-        title,
-        style: TextStyle(
-          fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-          color: selected ? brandColor : Colors.black87,
+  Widget _buildEquipmentCard(Equipment eq) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 15, offset: const Offset(0, 6))],
+      ),
+      child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        leading: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: eq.isWorking ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.settings_suggest_rounded,
+            color: eq.isWorking ? Colors.green : Colors.red,
+            size: 28,
+          ),
+        ),
+        title: Text(
+          eq.name,
+          style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.darkGreen),
+        ),
+        subtitle: Row(
+          children: [
+            Container(
+              width: 10, height: 10,
+              decoration: BoxDecoration(color: eq.isWorking ? Colors.green : Colors.red, shape: BoxShape.circle),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              eq.isWorking ? 'جاهزة للعمل فوراً' : 'خارج الخدمة / صيانة',
+              style: GoogleFonts.cairo(color: eq.isWorking ? Colors.green[700] : Colors.red[700], fontSize: 12, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.edit_note_rounded, color: AppTheme.petraGold, size: 28),
+          onPressed: () => _showEquipmentDialog(equipment: eq),
         ),
       ),
-      selected: selected,
-      selectedTileColor: brandColor.withValues(alpha: 0.05),
-      onTap: onTap,
     );
   }
 }
@@ -264,69 +179,79 @@ class _EquipmentFormDialogState extends State<EquipmentFormDialog> {
     }
   }
 
-  Future<void> _handleSave() async {
-    if (_nameController.text.trim().isEmpty) return;
-    setState(() => _isLoading = true);
-    try {
-      final eq = Equipment(
-        id: widget.equipment?.id,
-        name: _nameController.text.trim(),
-        isWorking: _isWorking,
-      );
-      if (widget.equipment == null) {
-        await _dbService.addEquipment(eq);
-      } else {
-        await _dbService.updateEquipment(eq);
-      }
-      if (mounted) {
-        widget.onSave();
-        Navigator.pop(context);
-      }
-    } catch (e) {
-      debugPrint('Error: $e');
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(
-        widget.equipment == null ? 'إضافة معدة جديدة' : 'تعديل المعدة',
-      ),
-      content: Column(
+    return Container(
+      decoration: const BoxDecoration(color: Colors.white, borderRadius: BorderRadius.vertical(top: Radius.circular(35))),
+      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom, left: 24, right: 24, top: 25),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          Container(width: 50, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10))),
+          const SizedBox(height: 25),
+          Text(widget.equipment == null ? 'تسجيل معدة جديدة' : 'تحديث بيانات المعدة', style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 20, color: AppTheme.darkGreen)),
+          const SizedBox(height: 25),
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(labelText: 'اسم المعدة'),
+            decoration: InputDecoration(
+              labelText: 'اسم المعدة / الكود',
+              labelStyle: GoogleFonts.cairo(),
+              prefixIcon: const Icon(Icons.build_circle_rounded, color: AppTheme.darkGreen),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(15)),
+            ),
           ),
           const SizedBox(height: 20),
           SwitchListTile(
-            title: const Text(
-              'المعدة تعمل وبحالة جيدة',
-              style: TextStyle(fontSize: 14),
+            title: Text('الحالة التشغيلية (جاهزة؟)', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+            subtitle: Text(
+              _isWorking ? 'المعدة تعمل بكفاءة تامة' : 'المعدة تحتاج فحص أو صيانة',
+              style: GoogleFonts.cairo(fontSize: 12, color: _isWorking ? Colors.green : Colors.red),
             ),
             value: _isWorking,
-            activeThumbColor: Colors.green,
+            activeColor: Colors.green,
             onChanged: (val) => setState(() => _isWorking = val),
             contentPadding: EdgeInsets.zero,
           ),
+          const SizedBox(height: 35),
+          SizedBox(
+            width: double.infinity,
+            height: 55,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.darkGreen,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+              ),
+              onPressed: _isLoading ? null : () async {
+                if (_nameController.text.isEmpty) return;
+                setState(() => _isLoading = true);
+                try {
+                  final eq = Equipment(
+                    id: widget.equipment?.id,
+                    name: _nameController.text.trim(),
+                    isWorking: _isWorking,
+                  );
+                  if (widget.equipment == null) {
+                    await _dbService.addEquipment(eq);
+                  } else {
+                    await _dbService.updateEquipment(eq);
+                  }
+                  widget.onSave();
+                  if (mounted) Navigator.pop(context);
+                } catch (e) {
+                  debugPrint('Error: $e');
+                } finally {
+                  if (mounted) setState(() => _isLoading = false);
+                }
+              },
+              child: _isLoading 
+                ? const CircularProgressIndicator(color: Colors.white) 
+                : Text('حفظ البيانات', style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 16)),
+            ),
+          ),
+          const SizedBox(height: 35),
         ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('إلغاء'),
-        ),
-        ElevatedButton(
-          onPressed: _isLoading ? null : _handleSave,
-          child: _isLoading
-              ? const CircularProgressIndicator(color: Colors.white)
-              : const Text('حفظ'),
-        ),
-      ],
     );
   }
 }

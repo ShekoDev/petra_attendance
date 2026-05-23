@@ -1,60 +1,65 @@
 name: petra_attendance
-description: "A new Flutter project."
-# The following line prevents the package from being accidentally published to
-# pub.dev using `flutter pub publish`. This is preferred for private packages.
-publish_to: 'none' # Remove this line if you wish to publish to pub.dev
-
-# The following defines the version and build number for your application.
-# A version number is three numbers separated by dots, like 1.2.43
-# followed by an optional build number separated by a +.
-# Both the version and the builder number may be overridden in flutter
-# build by specifying --build-name and --build-number, respectively.
-# In Android, build-name is used as versionName while build-number used as versionCode.
-# Read more about Android versioning at https://developer.android.com/studio/publish/versioning
-# In iOS, build-name is used as CFBundleShortVersionString while build-number is used as CFBundleVersion.
-# Read more about iOS versioning at
-# https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
-# In Windows, build-name is used as the major, minor, and patch parts
-# of the product and file versions while build-number is used as the build suffix.
+description: "A professional employee tracking app for Petra Engineering."
+publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.11.5
-
-
+  sdk: '>=3.2.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
-  supabase_flutter: ^2.8.0
-  flutter_map: ^7.0.2
-  flutter_map_cancellable_tile_provider: ^3.0.2
-  latlong2: ^0.9.1
-  geolocator: ^13.0.1
+
+  # Backend & State Management
+  supabase_flutter: ^2.6.0
+  provider: ^6.1.2
+
+  # Maps
+  google_maps_flutter: ^2.10.0
+
+  # Infrastructure & Location
+  geolocator: ^11.0.0
   geocoding: ^3.0.0
   url_launcher: ^6.3.1
-  cupertino_icons: ^1.0.8
-  permission_handler: ^11.3.1
-  image_picker: ^1.1.2
-  google_fonts: ^8.1.0
-  pdf: ^3.11.1
-  printing: ^5.13.2
   path_provider: ^2.1.2
+
+  # UI & Fonts
+  google_fonts: ^6.2.1
+  image_picker: ^1.1.2
+  cupertino_icons: ^1.0.8
+  intl: ^0.19.0
+  shared_preferences: ^2.2.2
+  shimmer: ^3.0.0
+  video_player: ^2.9.2
+  lottie: ^3.0.0
+
+  # Reports & PDF
+  pdf: ^3.11.1
+  printing: ^5.11.1
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^5.0.0
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/image/petra_logo_transparent.png"
 
 flutter:
+  uses-material-design: true
+
   assets:
+    - assets/image/
+    - assets/videos/
+    - assets/animations/
     - assets/fonts/
+
   fonts:
     - family: Amiri
       fonts:
         - asset: assets/fonts/Amiri-Regular.ttf
         - asset: assets/fonts/Amiri-Bold.ttf
           weight: 700
-
-  uses-material-design: true
-

@@ -1,28 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:flutter/services.dart';
-import 'core/constants/supabase_constants.dart';
+import 'package:provider/provider.dart';
 import 'core/theme/app_theme.dart';
-import 'views/home/attendance_screen.dart';
+import 'core/constants/app_constants.dart';
+import 'providers/employee_provider.dart';
+import 'providers/site_provider.dart';
+import 'providers/attendance_provider.dart';
+import 'providers/service_skill_provider.dart';
+import 'views/splash/splash_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Font Verification Check
-  try {
-    await rootBundle.load('assets/fonts/Amiri-Regular.ttf');
-    debugPrint('✅ Font Loaded Successfully: assets/fonts/Amiri-Regular.ttf');
-  } catch (e) {
-    debugPrint('❌ Font Load Failed: $e');
-  }
-
-  // Initialize Supabase with constants
   await Supabase.initialize(
-    url: SupabaseConstants.url,
-    anonKey: SupabaseConstants.anonKey,
+    url: AppConstants.supabaseUrl,
+    anonKey: AppConstants.supabaseAnonKey,
   );
 
-  runApp(const PetraApp());
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => EmployeeProvider()),
+        ChangeNotifierProvider(create: (_) => SiteProvider()),
+        ChangeNotifierProvider(create: (_) => AttendanceProvider()),
+        ChangeNotifierProvider(create: (_) => ServiceSkillProvider()),
+      ],
+      child: const PetraApp(),
+    ),
+  );
 }
 
 class PetraApp extends StatelessWidget {
@@ -33,17 +38,14 @@ class PetraApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'Petra Attendance',
-
-      // Professional Theme Configuration
       theme: AppTheme.lightTheme,
-
-      // Right-to-Left Arabic Support
       builder: (context, child) {
-        return Directionality(textDirection: TextDirection.rtl, child: child!);
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: child!,
+        );
       },
-
-      // Entry Screen
-      home: const AttendanceScreen(),
+      home: const SplashScreen(),
     );
   }
 }

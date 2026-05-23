@@ -4,7 +4,7 @@ class ServiceModel {
   final String description;
   final double unitPrice;
   final bool isActive;
-  final String category; // 'COR CUT SCAN' or 'REPAIR'
+  final String category; // 'COR CUT SCAN', 'REPAIR', 'SITE_SERVICE', 'WORKER_SKILL'
 
   ServiceModel({
     this.id,
@@ -27,13 +27,14 @@ class ServiceModel {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      if (id != null) 'id': id,
+    final map = <String, dynamic>{
       'name': name,
       'description': description,
       'unit_price': unitPrice,
-      'is_active': isActive,
       'category': category,
     };
+    if (id != null) map['id'] = id;
+    // Removed is_active from toJson to prevent errors if column is missing
+    return map;
   }
 }

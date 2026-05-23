@@ -4,6 +4,7 @@ import '../models/employee_model.dart';
 import '../models/site_model.dart';
 import '../models/equipment_model.dart';
 import '../models/service_model.dart';
+import '../models/service_skill_model.dart';
 
 class DatabaseService {
   final _supabase = Supabase.instance.client;
@@ -90,6 +91,30 @@ class DatabaseService {
     }
   }
 
+  Future<void> updateSite(ProjectSite site) async {
+    if (site.id == null) return;
+    try {
+      await _supabase.from('sites').update(site.toJson()).eq('id', site.id!);
+    } catch (e) {
+      debugPrint('DatabaseService Error (updateSite): $e');
+      rethrow;
+    }
+  }
+
+  Future<String?> uploadSiteImage(Uint8List fileBytes, String fileName) async {
+    try {
+      await _supabase.storage.from('site-images').uploadBinary(
+            fileName,
+            fileBytes,
+            fileOptions: const FileOptions(cacheControl: '3600', upsert: true),
+          );
+      return _supabase.storage.from('site-images').getPublicUrl(fileName);
+    } catch (e) {
+      debugPrint('DatabaseService Error (uploadSiteImage): $e');
+      rethrow;
+    }
+  }
+
   // ==========================================
   // Entity Resolution (Smart Lookup)
   // ==========================================
@@ -172,10 +197,27 @@ class DatabaseService {
 
   Future<List<dynamic>> fetchVacationsForDate(String date) async {
     try {
-      final response = await _supabase.from('vacations').select().lte('start_date', date).gte('end_date', date);
+      final response = await _supabase
+          .from('vacations')
+          .select('*, employees(*)')
+          .lte('start_date', date)
+          .gte('end_date', date);
       return response as List;
     } catch (e) {
       debugPrint('DatabaseService Error (fetchVacations): $e');
+      rethrow;
+    }
+  }
+
+  Future<List<dynamic>> fetchAllVacations() async {
+    try {
+      final response = await _supabase
+          .from('vacations')
+          .select('*, employees(*)')
+          .order('end_date', ascending: true);
+      return response as List;
+    } catch (e) {
+      debugPrint('DatabaseService Error (fetchAllVacations): $e');
       rethrow;
     }
   }
@@ -190,6 +232,15 @@ class DatabaseService {
       });
     } catch (e) {
       debugPrint('DatabaseService Error (addVacation): $e');
+      rethrow;
+    }
+  }
+
+  Future<void> deleteVacation(int id) async {
+    try {
+      await _supabase.from('vacations').delete().eq('id', id);
+    } catch (e) {
+      debugPrint('DatabaseService Error (deleteVacation): $e');
       rethrow;
     }
   }
@@ -336,7 +387,11 @@ class DatabaseService {
 
   Future<List<ServiceModel>> fetchServices() async {
     try {
-      final response = await _supabase.from('services').select().order('name');
+      // Explicitly select columns that are known to exist to avoid PGRST204 errors
+      final response = await _supabase
+          .from('services')
+          .select('id, name, description, category, unit_price') 
+          .order('name');
       return (response as List).map((e) => ServiceModel.fromJson(e)).toList();
     } catch (e) {
       debugPrint('DatabaseService Error (fetchServices): $e');
@@ -352,11 +407,78 @@ class DatabaseService {
     }
   }
 
-  Future<void> updateService(ServiceModel service) async {
-    if (service.id == null) return;
+  Future<void> updateService(ServiceModel service) {
+    if (service.id == null) return Future.value();
     try {
-      await _supabase.from('services').update(service.toJson()).eq('id', service.id!);
+      return _supabase.from('services').update(service.toJson()).eq('id', service.id!);
     } catch (e) {
+      rethrow;
+    }
+  }
+
+  // ==========================================
+  // Services & Skills (New Feature)
+  // ==========================================
+
+  Future<List<ServiceSkill>> fetchServiceSkills() async {
+    try {
+      final response = await _supabase.from('services_skills').select().order('name');
+      return (response as List).map((e) => ServiceSkill.fromJson(e)).toList();
+    } catch (e) {
+      debugPrint('DatabaseService Error (fetchServiceSkills): $e');
+      rethrow;
+    }
+  }
+
+  Future<void> addServiceSkill(ServiceSkill skill) async {
+    try {
+      await _supabase.from('services_skills').insert(skill.toJson());
+    } catch (e) {
+      debugPrint('DatabaseService Error (addServiceSkill): $e');
+      rethrow;
+    }
+  }
+
+  Future<void> updateServiceSkill(ServiceSkill skill) async {
+    if (skill.id == null) return;
+    try {
+      await _supabase.from('services_skills').update(skill.toJson()).eq('id', skill.id!);
+    } catch (e) {
+      debugPrint('DatabaseService Error (updateServiceSkill): $e');
+      rethrow;
+    }
+  }
+
+  Future<void> deleteServiceSkill(int id) async {
+    try {
+      await _supabase.from('services_skills').delete().eq('id', id);
+    } catch (e) {
+      debugPrint('DatabaseService Error (deleteServiceSkill): $e');
+      rethrow;
+    }
+  }
+
+  Future<List<ServiceSkill>> fetchEmployeeSkills(int employeeId) async {
+    try {
+      final response = await _supabase
+          .from('employee_skills')
+          .select('*, services_skills(*)')
+          .eq('employee_id', employeeId);
+      return (response as List).map((e) => ServiceSkill.fromJson(e['services_skills'])).toList();
+    } catch (e) {
+      debugPrint('DatabaseService Error (fetchEmployeeSkills): $e');
+      rethrow;
+    }
+  }
+
+  Future<void> assignSkillToEmployee(int employeeId, int skillId) async {
+    try {
+      await _supabase.from('employee_skills').upsert({
+        'employee_id': employeeId,
+        'skill_id': skillId,
+      });
+    } catch (e) {
+      debugPrint('DatabaseService Error (assignSkillToEmployee): $e');
       rethrow;
     }
   }
